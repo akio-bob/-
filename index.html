@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高中生的缺課死線計算器</title>
+    <style>
+        /* 從 Google 官方伺服器載入標準字體 (專為 Windows, Linux, Ubuntu 等設備準備) */
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&family=Roboto:wght@400;500;700&display=swap');
+
+        /* 📱 全平台極致字體分流適配版 */
+        body { 
+            font-family: 
+                -apple-system, BlinkMacSystemFont, "PingFang TC", 
+                "HarmonyOS Sans TC", "HarmonyOS Sans SC", "HarmonyOS Sans", 
+                "Google Sans", "Product Sans", 
+                'Roboto', 'Noto Sans TC', 
+                system-ui, sans-serif; 
+                
+            background-color: #f0f2f5; 
+            color: #333; 
+            padding: 15px; 
+            margin: 0; 
+            line-height: 1.6; 
+        }
+        
+        .container { max-width: 600px; margin: 0 auto; }
+        .card { background: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        h1 { font-size: 22px; text-align: center; color: #2c3e50; margin-bottom: 20px; }
+        h2 { font-size: 18px; color: #2980b9; border-bottom: 2px solid #ecf0f1; padding-bottom: 8px; margin-top: 0; }
+        .info-box { background: #e8f4f8; border-left: 4px solid #3498db; padding: 15px; border-radius: 4px; font-size: 15px; margin-bottom: 15px; color: #2c3e50; }
+        .official-holiday-list { margin: 10px 0 0 0; padding-left: 20px; color: #c0392b; font-weight: bold; font-size: 14px; }
+        .divider { border: 0; border-top: 1px solid #bdc3c7; margin: 15px 0; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 15px; }
+        .hint { font-size: 13px; color: #7f8c8d; margin-bottom: 8px; display: block; }
+        input[type="number"], input[type="date"] { width: 100%; padding: 10px; border: 1px solid #ccd1d9; border-radius: 6px; box-sizing: border-box; font-size: 16px; -webkit-appearance: none; appearance: none; }
+        .day-grid { background: #f9f9f9; padding: 10px; border-radius: 6px; border: 1px solid #e1e1e1; }
+        .day-row { display: flex; align-items: center; margin-bottom: 8px; }
+        .day-row label { width: 80px; font-weight: normal; margin-bottom: 0; }
+        .day-row input { flex: 1; }
+        .holiday-row { display: flex; margin-bottom: 8px; align-items: center; }
+        .holiday-row input[type="date"] { flex: 1; }
+        .btn-remove { background: #e74c3c; color: white; border: none; border-radius: 6px; padding: 10px; margin-left: 8px; font-weight: bold; cursor: pointer; }
+        .btn { width: 100%; padding: 14px; background: #27ae60; color: #fff; border: none; border-radius: 6px; font-size: 18px; font-weight: bold; cursor: pointer; margin-top: 5px; }
+        
+        /* 特別設計的疊加按鈕外框 */
+        .btn-wrapper { position: relative; margin-top: 5px; margin-bottom: 15px; }
+        .btn-secondary { background: #95a5a6; padding: 10px; font-size: 14px; width: 100%; margin: 0; pointer-events: none; }
+        /* 隱形的日期選擇器，覆蓋在按鈕上方 */
+        .invisible-picker { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; box-sizing: border-box; }
+        
+        #resultBox { margin-top: 20px; padding: 15px; background: #e8f8f5; border-left: 5px solid #1abc9c; border-radius: 6px; font-size: 16px; display: none; }
+        .highlight { font-weight: bold; color: #e67e22; font-size: 22px; padding: 0 4px; }
+        .footer-disclaimer { margin-top: 25px; padding: 15px; font-size: 13px; color: #7f8c8d; text-align: left; border-top: 1px dashed #bdc3c7; line-height: 1.7; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>高中生的缺課死線計算器</h1>
+    
+    <!-- 區塊一：學期資訊與計算方式說明 -->
+    <div class="card">
+        <h2>本學期資訊與計算方式說明</h2>
+        <div class="info-box" id="globalInfoBox"></div>
+    </div>
+
+    <!-- 區塊二：課程與個人請假設定 -->
+    <div class="card">
+        <h2>課程與補假設定</h2>
+        
+        <div class="form-group">
+            <label>這堂課分佈在一週中的哪些天數和堂數？ (在下方數字欄填入堂數)</label>
+            <div class="day-grid">
+                <div class="day-row"><label>週一</label><input type="number" id="day1" min="0" value="0"></div>
+                <div class="day-row"><label>週二</label><input type="number" id="day2" min="0" value="0"></div>
+                <div class="day-row"><label>蟈蟈星期三</label><input type="number" id="day3" min="0" value="0"></div>
+                <div class="day-row"><label>週四</label><input type="number" id="day4" min="0" value="0"></div>
+                <div class="day-row"><label>週五</label><input type="number" id="day5" min="0" value="0"></div>
+            </div>
+        </div>
+        
+        <div class="form-group" style="margin-top: 25px;">
+            <label>你學校或所處的縣市有額外給補假嗎？ （校慶補假/全中運放假⋯等等，自己曠課/事/病/公/喪/產/身心調適假皆不算，請勿額外新增。)</label>
+            <span class="hint">上方列表中的國定假日及補假日已自動幫你扣除，請勿重複填寫。這裡只能新增你個人的請補假日期。</span>
+            <div id="userHolidaysContainer"></div>
+            
+            <!-- 全新設計：隱身斗篷按鈕 -->
+            <div class="btn-wrapper">
+                <button type="button" class="btn btn-secondary">+ 新增</button>
+                <input type="date" id="masterDatePicker" class="invisible-picker" title="新增">
+            </div>
+        </div>
+        
+        <button type="button" class="btn" onclick="calculateSafeAbsence()">開始計算缺課死線</button>
+        <div id="resultBox"></div>
+    </div>
+
+    <!-- 區塊三：免責聲明 -->
+    <div class="footer-disclaimer">
+        <strong>來自作者的免責聲明</strong><br>
+        1. 本計算器之結果僅供參考，實際缺曠課紀錄與扣考🍬數請務必以學校處室公告或校務行政系統資料為準。<br>
+        2. 國定假日與學校補假偶有變動，也會出現有颱風假而我忘記更新的情況，若因計算誤差、臨時調課或個人過度請假導致扣考，本網頁概不負責。<br>
+        3. 屁眼<br>
+        4. 哈哈屁眼<br>
+        5. 生魚片其實是死魚片<br>
+        6.7 <br>
+        8.月正午的陽光<br>
+        9. 01/20為各高級中等學校之休業式，休業式是否計入課程總🍬數，相關規定請依照學校端規定為準，本計算器預設為計入。<br>
+        10. 以後預計有更多功能。也會加入乞討區，如果你覺得有幫上你的忙可以贊助我喝杯飲料：3
+        <div style="margin-top: 12px; font-size: 12px; color: #bdc3c7; text-align: center;">
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // 設定區 給你們看的
+    // ==========================================
+    var adminConfig = {
+        // 學年度與學期
+        academicYear: "115學年度",
+        semester: "第 1 學期",
+
+        // 學期起訖日 (YYYY-MM-DD 格式)
+        semesterStart: "2026-08-31", 
+        semesterEnd: "2027-01-20",
+        
+        // 扣考比例與顯示文字
+        absenceRatio: 1/3, 
+        absenceRatioText: "1/3",
+        
+        // 公定放假日 (國定假日與颱風假)
+        officialHolidays: [
+            { date: "2026-09-25", name: "中秋節,週五" },
+            { date: "2026-09-28", name: "教師節,週一" },
+            { date: "2026-10-09", name: "國慶日補假,週五" },
+            { date: "2026-10-26", name: "光復紀念日補假,週一" },
+            { date: "2026-12-25", name: "行憲紀念日,週五" },
+            { date: "2027-01-01", name: "元旦,週五" }
+        ]
+    };
+    // ==========================================
+
+    window.onload = function() {
+        // 1. 渲染學期資訊
+        var infoHtml = "<div style='margin-bottom: 8px;'>";
+        infoHtml += "<strong>適用學期：</strong>" + adminConfig.academicYear + " " + adminConfig.semester + "<br>";
+    infoHtml += "<strong>學期起迄日：</strong>2026/08/31-2027/01/20 " +  "<br>";
+        infoHtml += "<strong>缺課算法：</strong>(全學期實際開課堂數) × " + adminConfig.absenceRatioText + "，並無條件捨去小數點取最小值。<br>";
+        infoHtml += "</div>";
+        infoHtml += "<hr class='divider'>";
+        infoHtml += "計算時，系統會自動幫你避開以下國定假日，請勿在下方重複請假：";
+        
+        if (adminConfig.officialHolidays.length > 0) {
+            infoHtml += "<ul class='official-holiday-list'>";
+            for (var i = 0; i < adminConfig.officialHolidays.length; i++) {
+                infoHtml += "<li>" + adminConfig.officialHolidays[i].date + " (" + adminConfig.officialHolidays[i].name + ")</li>";
+            }
+            infoHtml += "</ul>";
+        } else {
+            infoHtml += "<br><span style='color: #7f8c8d; font-weight:bold;'>目前無國定假日</span>";
+        }
+        document.getElementById('globalInfoBox').innerHTML = infoHtml;
+
+        // 2. 初始化隱形日期選擇器的防呆範圍
+        var masterPicker = document.getElementById('masterDatePicker');
+        masterPicker.min = adminConfig.semesterStart;
+        masterPicker.max = adminConfig.semesterEnd;
+
+        // 3. 監聽隱形日期選擇器的變更事件 (當用戶選好日期時觸發)
+        masterPicker.addEventListener('change', function() {
+            var selectedDate = this.value;
+            if (!selectedDate) return; // 取消選擇則不動作
+
+            // 日期區間防呆機制
+            if (selectedDate < adminConfig.semesterStart) {
+                alert("新增日期不得早於開學日期 (" + adminConfig.semesterStart + ")");
+                this.value = ""; 
+                return;
+            }
+            if (selectedDate > adminConfig.semesterEnd) {
+                alert("新增日期不能晚於結業日期 (" + adminConfig.semesterEnd + ")");
+                this.value = "";
+                return;
+            }
+
+            // 日期正確，動態生成一個新的灰色輸入框列來顯示
+            var container = document.getElementById('userHolidaysContainer');
+            var row = document.createElement('div');
+            row.className = 'holiday-row';
+            
+            var input = document.createElement('input');
+            input.type = 'date';
+            input.className = 'user-holiday-input';
+            input.value = selectedDate;
+            input.min = adminConfig.semesterStart;
+            input.max = adminConfig.semesterEnd;
+            
+            // 針對已經新增出來的框框，若用戶手動去修改它，一樣給予防呆警告
+            input.onchange = function() {
+                var editDate = this.value;
+                if (!editDate) return;
+                if (editDate < adminConfig.semesterStart) {
+                    alert("修改的日期不得早於開學日期");
+                    this.value = selectedDate; // 恢復原本的合法日期
+                    return;
+                }
+                if (editDate > adminConfig.semesterEnd) {
+                    alert("修改的日期不能晚於結業日期");
+                    this.value = selectedDate;
+                    return;
+                }
+                selectedDate = editDate; // 更新成功，記住新的正確日期
+            };
+            
+            var removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'btn-remove';
+            removeBtn.innerHTML = '刪除';
+            removeBtn.onclick = function() { container.removeChild(row); };
+            
+            row.appendChild(input);
+            row.appendChild(removeBtn);
+            container.appendChild(row);
+
+            // 清空隱形選擇器的值，確保下次點擊選「同一天」也能觸發 change 事件
+            this.value = "";
+        });
+    };
+
+    function calculateSafeAbsence() {
+        var startDate = new Date(adminConfig.semesterStart);
+        var endDate = new Date(adminConfig.semesterEnd);
+        
+        var courseName = "該課程";
+
+        var classCounts = {
+            1: parseInt(document.getElementById('day1').value, 10) || 0,
+            2: parseInt(document.getElementById('day2').value, 10) || 0,
+            3: parseInt(document.getElementById('day3').value, 10) || 0,
+            4: parseInt(document.getElementById('day4').value, 10) || 0,
+            5: parseInt(document.getElementById('day5').value, 10) || 0
+        };
+
+        var weekdayTotals = {1:0, 2:0, 3:0, 4:0, 5:0};
+        var current = new Date(startDate.getTime());
+        while(current <= endDate) {
+            var dayOfWeek = current.getDay();
+            if (dayOfWeek >= 1 && dayOfWeek <= 5) weekdayTotals[dayOfWeek]++;
+            current.setDate(current.getDate() + 1);
+        }
+
+        // 扣除公定放假日
+        for (var o = 0; o < adminConfig.officialHolidays.length; o++) {
+            var oDate = new Date(adminConfig.officialHolidays[o].date);
+            if (!isNaN(oDate.getTime()) && oDate >= startDate && oDate <= endDate) {
+                var oDay = oDate.getDay();
+                if (oDay >= 1 && oDay <= 5) weekdayTotals[oDay]--; 
+            }
+        }
+
+        // 扣除使用者自訂請假日
+        var userInputs = document.getElementsByClassName('user-holiday-input');
+        for (var u = 0; u < userInputs.length; u++) {
+            if (userInputs[u].value) {
+                var uDate = new Date(userInputs[u].value);
+                if (!isNaN(uDate.getTime()) && uDate >= startDate && uDate <= endDate) {
+                    var uDay = uDate.getDay();
+                    if (uDay >= 1 && uDay <= 5) weekdayTotals[uDay]--; 
+                }
+            }
+        }
+
+        var finalTotalClasses = 0;
+        for (var i = 1; i <= 5; i++) {
+            if (weekdayTotals[i] < 0) weekdayTotals[i] = 0; 
+            finalTotalClasses += (classCounts[i] * weekdayTotals[i]);
+        }
+
+        var safeToSkip = Math.floor(finalTotalClasses * adminConfig.absenceRatio);
+
+        var resultBox = document.getElementById('resultBox');
+        resultBox.style.display = 'block';
+        if (finalTotalClasses === 0) {
+            resultBox.innerHTML = '<strong>注意：</strong><br>計算結果為 0 堂。什麼都沒寫還按送出，扣分！罰你現在煮一碗牛肉麵給我。';
+        } else {
+            resultBox.innerHTML = '<strong>【計算結果】</strong><br>' +
+                courseName + ' 預計會上 <strong>' + finalTotalClasses + '</strong> 堂。<br><hr>' +
+                '在 <span class="highlight">' + safeToSkip + '</span>  堂以內你缺課大概沒事，但請不要剛好壓線在 <span class="highlight">' + safeToSkip + '</span> 堂，不然有機率被扣考。';
+        }
+        resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+</script>
+</body>
+</html>
